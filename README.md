@@ -86,10 +86,4 @@ Errores: `{ "message": "...", "errors": [{ "field", "message" }] }`.
 ## Postman
 Importar `postman_collection.json`. Variables: `baseUrl` y `token` (el request de Login guarda el token automáticamente).
 
-## Deploy (Render + MongoDB Atlas)
-1. Crear cluster gratuito en MongoDB Atlas, usuario y permitir acceso de red `0.0.0.0/0`; copiar la URI.
-2. En Render: New → Web Service → repo del backend. Build: `npm install`. Start: `npm start`.
-3. Cargar las variables de entorno (`FRONTEND_URL` y `CORS_ORIGINS` = URL del frontend desplegado).
-4. Probar `https://TU-API.onrender.com/api/health`.
 
-Nota SMTP: algunos hosting gratuitos bloquean puertos SMTP; si pasa, usar un proveedor que ofrezca el puerto 2525 (Brevo, Mailtrap) o probar otro hosting.
