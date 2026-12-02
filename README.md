@@ -1,95 +1,122 @@
-# Tareas API (Backend)
+# Tareas API
 
-API REST de gestión de tareas con categorías. Node.js + Express + MongoDB (Mongoose).
-Arquitectura en capas: `routes → controllers → services → repositories`.
+API REST para la gestión de tareas organizadas por categorías, con registro de usuarios, verificación de correo electrónico y autenticación mediante JWT.
 
-## Stack
-Express, Mongoose, bcrypt, jsonwebtoken, nodemailer, zod (validación), cors, dotenv.
+- **API desplegada:** https://tareas-backend-lc64.onrender.com/api
+- **Frontend desplegado:** https://tareas-frontend-ebon.vercel.app
+- **Repositorio del frontend:** https://github.com/benjavaldez2812-oss/tareas-frontend
 
-## Estructura
+## Tecnologías
+
+Node.js, Express, MongoDB (Mongoose), bcrypt, jsonwebtoken, nodemailer, zod, cors y dotenv.
+
+## Arquitectura
+
+El proyecto sigue una arquitectura en capas:
+
 ```
 src/
-  routes/        # definición de endpoints + middlewares
-  controllers/   # manejo de request/response
-  services/      # lógica de negocio
-  repositories/  # acceso a BD
-  models/        # esquemas Mongoose
-  middlewares/   # auth JWT, validate, errorHandler, asyncHandler
-  validators/    # esquemas zod
-  utils/         # AppError, mailer (nodemailer)
+├── routes/         Definición de endpoints y middlewares aplicados
+├── controllers/    Manejo de request y response
+├── services/       Lógica de negocio
+├── repositories/   Acceso a la base de datos
+├── models/         Esquemas de Mongoose
+├── middlewares/    Autenticación JWT, validación, manejo de errores
+├── validators/     Esquemas de validación (zod)
+└── utils/          Error personalizado y envío de correos (nodemailer)
 ```
-
-## Instalación local
-```bash
-npm install
-cp .env.example .env   # completar variables
-npm run dev            # http://localhost:4000
-```
-Sin `SMTP_HOST`, el link de verificación se imprime en la consola del servidor.
-
-## Variables de entorno
-| Variable | Descripción |
-|---|---|
-| PORT | Puerto (default 4000) |
-| MONGO_URI | Cadena de conexión MongoDB |
-| JWT_SECRET | Secreto para firmar JWT |
-| JWT_EXPIRES_IN | Expiración del token (ej. `1d`) |
-| FRONTEND_URL | URL del frontend (se usa en el link del mail) |
-| CORS_ORIGINS | Orígenes permitidos, separados por coma |
-| SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS | Config SMTP para nodemailer |
-| MAIL_FROM | Remitente |
 
 ## Seguridad
-- Contraseñas hasheadas con bcrypt (10 rounds).
-- JWT Bearer con expiración. Todas las rutas de tareas/categorías requieren token.
-- Cada usuario sólo accede a sus propios recursos.
-- Verificación de email: al registrarse se envía un link con token aleatorio (se guarda su hash SHA-256, vence en 24 h). Sin verificar no se puede iniciar sesión.
 
-## Endpoints
-Base: `/api`. Rutas protegidas: header `Authorization: Bearer <token>`.
-Errores: `{ "message": "...", "errors": [{ "field", "message" }] }`.
+- Contraseñas almacenadas con hash bcrypt.
+- Autenticación con JWT (Bearer token) y expiración configurable.
+- Verificación de correo: al registrarse se envía por correo (nodemailer) un enlace de activación con un token aleatorio de un solo uso. Se almacena únicamente su hash SHA-256 y vence a las 24 horas. Las cuentas sin verificar no pueden iniciar sesión.
+- Cada usuario accede únicamente a sus propias tareas y categorías.
+- Validación de entrada en los endpoints de escritura y manejo centralizado de errores.
+- CORS restringido a los orígenes configurados.
 
-### Auth
-| Método | Ruta | Auth | Body / Query | Respuesta |
-|---|---|---|---|---|
-| POST | /auth/register | No | `{ name, email, password(min 8) }` | 201 `{ message }` |
-| GET | /auth/verify-email?token=... | No | query `token` | 200 `{ message }` / 400 |
-| POST | /auth/login | No | `{ email, password }` | 200 `{ token, user }` / 401 / 403 (no verificado) |
-| GET | /auth/me | Sí | — | 200 `{ id, name, email }` |
+## Variables de entorno
 
-### Categorías
-| Método | Ruta | Body | Respuesta |
-|---|---|---|---|
-| GET | /categories | — | 200 `[Category]` |
-| GET | /categories/:id | — | 200 / 404 |
-| POST | /categories | `{ name, color? (#rrggbb) }` | 201 |
-| PUT | /categories/:id | `{ name?, color? }` | 200 / 404 |
-| DELETE | /categories/:id | — | 204 (las tareas quedan sin categoría) |
+| Variable | Descripción |
+|---|---|
+| `PORT` | Puerto del servidor |
+| `MONGO_URI` | Cadena de conexión a MongoDB |
+| `JWT_SECRET` | Secreto de firma de los tokens |
+| `JWT_EXPIRES_IN` | Duración del token (por ejemplo `1d`) |
+| `FRONTEND_URL` | URL del frontend, usada en el enlace de verificación |
+| `CORS_ORIGINS` | Orígenes permitidos, separados por coma |
+| `SMTP_HOST` | Servidor SMTP |
+| `SMTP_PORT` | Puerto SMTP |
+| `SMTP_USER` | Usuario SMTP |
+| `SMTP_PASS` | Contraseña SMTP |
+| `MAIL_FROM` | Remitente de los correos |
 
-### Tareas
-| Método | Ruta | Body / Query | Respuesta |
-|---|---|---|---|
-| GET | /tasks | query opcional: `status`, `category`, `q` | 200 `[Task]` (con `category` populada) |
-| GET | /tasks/:id | — | 200 / 404 |
-| POST | /tasks | `{ title, description?, status? (pending\|in_progress\|done), dueDate? (YYYY-MM-DD), category? (id) }` | 201 |
-| PUT | /tasks/:id | mismos campos, todos opcionales | 200 / 404 |
-| DELETE | /tasks/:id | — | 204 |
+Se incluye un archivo `.env.example` como referencia.
 
-### Otros
-`GET /api/health` → `{ ok: true }`
+## Ejecución en desarrollo
+
+```bash
+npm install
+npm run dev
+```
 
 ## Modelo de datos
-- **User**: name, email (único), password (hash), isVerified, verifyTokenHash, verifyTokenExpires
-- **Category**: name, color, user (ref User) — único por (user, name)
-- **Task**: title, description, status, dueDate, category (ref Category → populate), user (ref User)
 
-## Postman
-Importar `postman_collection.json`. Variables: `baseUrl` y `token` (el request de Login guarda el token automáticamente).
+- **User:** name, email (único), password (hash), isVerified.
+- **Category:** name, color, user (referencia a User). Único por usuario y nombre.
+- **Task:** title, description, status, dueDate, category (referencia a Category, con populate), user (referencia a User).
 
-## Deploy (Render + MongoDB Atlas)
-1. Crear cluster gratuito en MongoDB Atlas, usuario y permitir acceso de red `0.0.0.0/0`; copiar la URI.
-2. En Render: New → Web Service → repo del backend. Build: `npm install`. Start: `npm start`.
-3. Cargar las variables de entorno (`FRONTEND_URL` y `CORS_ORIGINS` = URL del frontend desplegado).
-4. Probar `https://TU-API.onrender.com/api/health`.
+## Endpoints
 
-Nota SMTP: algunos hosting gratuitos bloquean puertos SMTP; si pasa, usar un proveedor que ofrezca el puerto 2525 (Brevo, Mailtrap) o probar otro hosting.
+Prefijo base: `/api`. Los endpoints protegidos requieren el header `Authorization: Bearer <token>`.
+
+Formato de error: `{ "message": "...", "errors": [{ "field": "...", "message": "..." }] }`
+
+### Autenticación
+
+| Método | Ruta | Protegido | Body / Query | Respuestas |
+|---|---|---|---|---|
+| POST | `/auth/register` | No | `{ name, email, password }` (contraseña mínima de 8 caracteres) | 201, 400, 409 |
+| GET | `/auth/verify-email?token=` | No | query `token` | 200, 400 |
+| POST | `/auth/login` | No | `{ email, password }` | 200 `{ token, user }`, 401, 403 (cuenta sin verificar) |
+| GET | `/auth/me` | Sí | — | 200, 401 |
+
+### Categorías
+
+| Método | Ruta | Protegido | Body | Respuestas |
+|---|---|---|---|---|
+| GET | `/categories` | Sí | — | 200 |
+| GET | `/categories/:id` | Sí | — | 200, 404 |
+| POST | `/categories` | Sí | `{ name, color? }` (color en formato `#rrggbb`) | 201, 400 |
+| PUT | `/categories/:id` | Sí | `{ name?, color? }` | 200, 404 |
+| DELETE | `/categories/:id` | Sí | — | 204, 404 |
+
+Al eliminar una categoría, las tareas asociadas quedan sin categoría.
+
+### Tareas
+
+| Método | Ruta | Protegido | Body / Query | Respuestas |
+|---|---|---|---|---|
+| GET | `/tasks` | Sí | query opcional: `status`, `category`, `q` | 200 |
+| GET | `/tasks/:id` | Sí | — | 200, 404 |
+| POST | `/tasks` | Sí | `{ title, description?, status?, dueDate?, category? }` | 201, 400 |
+| PUT | `/tasks/:id` | Sí | mismos campos, todos opcionales | 200, 404 |
+| DELETE | `/tasks/:id` | Sí | — | 204, 404 |
+
+Valores válidos de `status`: `pending`, `in_progress`, `done`. El campo `dueDate` usa el formato `YYYY-MM-DD`.
+
+### Otros
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/health` | Estado del servicio |
+
+## Documentación Postman
+
+El archivo `postman_collection.json` contiene todos los endpoints. Define las variables `baseUrl`, `token`, `categoryId` y `taskId`; la solicitud de login guarda el token automáticamente.
+
+## Despliegue
+
+- **Base de datos:** MongoDB Atlas.
+- **Backend:** Render.
+- **Envío de correos:** nodemailer mediante SMTP.
