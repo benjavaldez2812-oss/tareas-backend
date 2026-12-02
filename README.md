@@ -2,7 +2,7 @@
 
 API REST para la gestión de tareas organizadas por categorías, con registro de usuarios, verificación de correo electrónico y autenticación mediante JWT.
 
-- **API desplegada:** https://tareas-backend-lc64.onrender.com/api
+- **API desplegada:** https://tareas-backend-lc64.onrender.com/api/health
 - **Frontend desplegado:** https://tareas-frontend-ebon.vercel.app
 - **Repositorio del frontend:** https://github.com/benjavaldez2812-oss/tareas-frontend
 
